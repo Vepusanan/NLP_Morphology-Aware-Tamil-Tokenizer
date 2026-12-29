@@ -19,15 +19,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from tamiltok import registry
+from tamiltok.gold import read_gold
 from tamiltok.metrics import (
-    WORDS_VERSION,
     boundary_prf,
     compression,
     count_words,
     cut_positions,
     fertility,
+    load_word_counts,
     multi_token_share,
-    read_gold,
     reconstructs,
     segment_types,
 )
@@ -65,25 +65,10 @@ def read_counts(path: Path) -> Counter[str]:
 
 
 def train_counts(train: Path) -> Counter[str]:
-    """Word counts for the training text, cached in a file next to it."""
-    stat = train.stat()
-    stamp = f"# source={train.name} size={stat.st_size} mtime_ns={stat.st_mtime_ns} words_version={WORDS_VERSION}"
     cache = train.with_name(train.stem + "_word_counts.tsv")
-    if cache.exists():
-        with cache.open(encoding="utf-8") as f:
-            if f.readline().rstrip("\n") == stamp:
-                counts: Counter[str] = Counter()
-                for line in f:
-                    w, n = line.rstrip("\n").split("\t")
-                    counts[w] = int(n)
-                return counts
-    print(f"Counting words in {rel(train)} (cached for next time)...", file=sys.stderr)
-    counts = read_counts(train)
-    with cache.open("w", encoding="utf-8", newline="\n") as f:
-        f.write(stamp + "\n")
-        for w, n in counts.most_common():
-            f.write(f"{w}\t{n}\n")
-    return counts
+    if not cache.exists():
+        print(f"Counting words in {rel(train)} (cached for next time)...", file=sys.stderr)
+    return load_word_counts(train)
 
 
 def fmt(x: float | int | None) -> str:
@@ -159,7 +144,7 @@ def main() -> None:
     parser.add_argument("--tokenizer", required=True, nargs="+", metavar="NAME",
                         help=f"one or more of: {', '.join(registry.names())}")  # fmt: skip
     parser.add_argument("--text", type=Path, default=ROOT / "data/clean/test.txt")
-    parser.add_argument("--gold", type=Path, help="gold segmentations, word<TAB>morph morph ...")
+    parser.add_argument("--gold", type=Path, help="final gold file, e.g. data/gold/test.tsv (see data/gold/README.md)")
     parser.add_argument("--train", type=Path, default=ROOT / "data/clean/train.txt")
     parser.add_argument("--rare-threshold", type=int, default=5)
     parser.add_argument("--out", type=Path, default=ROOT / "results/intrinsic.csv")

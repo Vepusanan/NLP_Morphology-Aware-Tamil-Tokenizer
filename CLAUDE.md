@@ -8,6 +8,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Test: `pytest`
 - Evaluate: `python scripts/evaluate.py --tokenizer NAME --text data/clean/test.txt --gold data/gold/test.tsv` (appends to `results/intrinsic.csv`)
 - Train baselines: `python scripts/train_baselines.py`; compare splits: `python scripts/compare_pieces.py`
+- Gold set: `python scripts/sample_words.py` (once), then `python scripts/validate_gold.py [--write]`; workflow in `data/gold/README.md`
 - Build corpus: `python scripts/build_corpus.py` (add `--max-docs 2000 --out-dir /tmp/sample` for a quick run)
 - Regenerate pins after changing dependencies in `pyproject.toml`: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt`
 
@@ -16,7 +17,9 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - All logic lives in `src/tamiltok/`. Scripts, notebooks and the app import it and stay thin.
 - Clean text only through `src/tamiltok/normalize.py`. Don't write a second cleaning function elsewhere.
 - Never edit files in `data/raw/`. Everything in `data/clean/` must be rebuildable from it.
-- `data/gold/` is hand-made. Don't change or generate gold segmentations unless asked.
+- `data/gold/` is hand-made. Don't change or generate gold segmentations unless asked, and never overwrite an annotation sheet.
+- Gold is scored on the surface column: pieces separated by `|` that join back into the word exactly. The underlying column (`+`) is not scored.
+- Never re-run `scripts/sample_words.py` once annotation has started: it fixes the words, their gold split and the pilot/overlap batches.
 - Never train or tune on the test split. Never re-split: the document split in `data/splits/` is fixed.
 - Every tokenizer trains on the same text: `data/clean/train_tokenizer.txt`, a fixed 750k-sentence sample of `train.txt` made by `scripts/train_baselines.py`. A new tokenizer (including the morphology-aware one) must use the same file and vocabulary sizes.
 - Never add a normalizer, lowercasing, NFD/NFKD or accent stripping to a tokenizer: Tamil vowel signs are combining marks and would be deleted silently.
@@ -37,5 +40,5 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 
 ## Status
 
-- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`.
-- Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal, gold set (`data/gold/test.tsv`). Other modules are still docstrings only.
+- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`, `gold.py` with `scripts/sample_words.py` and `scripts/validate_gold.py`.
+- Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal, the gold annotations themselves and the annotation guidelines. Other modules are still docstrings only.

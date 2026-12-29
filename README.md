@@ -45,6 +45,16 @@ All nine train on the same fixed sample of 750,000 sentences from `train.txt` (s
 
 The reference tokenizers `ref-mbert`, `ref-xlmr`, `ref-indicbert2`, `ref-gpt4` and `ref-gpt4o` download on first use (about 30 MB).
 
+## Build the gold set
+
+```bash
+python scripts/sample_words.py --annotators A B    # once: 3,000 words, one sheet per annotator
+python scripts/validate_gold.py                    # check sheets, measure agreement
+python scripts/validate_gold.py --write            # write data/gold/{train,dev,test}.tsv
+```
+
+The file format, the surface/underlying rule and the annotation workflow are in [data/gold/README.md](data/gold/README.md).
+
 ## Evaluate a tokenizer
 
 ```bash
@@ -52,7 +62,7 @@ python scripts/evaluate.py --tokenizer letter --text data/clean/test.txt --gold 
 python scripts/evaluate.py --tokenizer bpe-8k unigram-8k wordpiece-8k ref-xlmr    # several at once
 ```
 
-This appends one row to `results/intrinsic.csv`: fertility (overall, frequent and rare words), compression, and boundary precision, recall and F1 against the gold segmentations. `--gold` is optional until the gold set exists; the format is in [data/gold/README.md](data/gold/README.md). Run with `--help` to list tokenizer names. `word`, `char` and `letter` are untrained reference points.
+This appends one row to `results/intrinsic.csv`: fertility (overall, frequent and rare words), compression, and boundary precision, recall and F1 against the gold segmentations. `--gold` is optional until the gold set exists. Run with `--help` to list tokenizer names. `word`, `char` and `letter` are untrained reference points.
 
 ## Layout
 

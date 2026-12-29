@@ -10,7 +10,6 @@ from tamiltok.metrics import (
     cut_positions,
     fertility,
     multi_token_share,
-    read_gold,
     reconstructs,
     words,
 )
@@ -129,17 +128,3 @@ def test_reference_tokenizers():
     assert load("letter").tokenize("வீடுகள்") == ["வீ", "டு", "க", "ள்"]
     with pytest.raises(KeyError):
         load("nope")
-
-
-def test_read_gold(tmp_path):
-    p = tmp_path / "gold.tsv"
-    decomposed_ko = "\u0b95\u0bc6\u0bbe"
-    p.write_text(f"word\tsegmentation\n# comment\nவீடுகள்\tவீடு கள்\n{decomposed_ko}ண்டு\t{decomposed_ko}ண்டு\n", encoding="utf-8")
-    assert read_gold(p) == [("வீடுகள்", ["வீடு", "கள்"]), ("கொண்டு", ["கொண்டு"])]
-
-
-def test_read_gold_rejects_mismatch(tmp_path):
-    p = tmp_path / "gold.tsv"
-    p.write_text("வீடுகள்\tவீடு கல்\n", encoding="utf-8")
-    with pytest.raises(ValueError, match=":1:"):
-        read_gold(p)

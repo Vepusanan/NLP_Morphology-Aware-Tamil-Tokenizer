@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from tamiltok.normalize import normalize
 
 # Markers some tokenizers put on pieces. SentencePiece starts a word with ▁;
 # WordPiece (BERT) starts a non-initial piece with ##. Neither is part of the text.
@@ -56,6 +55,33 @@ def count_words(lines: Iterable[str]) -> Counter[str]:
     counts: Counter[str] = Counter()
     for line in lines:
         counts.update(words(line))
+    return counts
+
+
+def load_word_counts(path: str | Path) -> Counter[str]:
+    """Word counts for a text file, cached in <name>_word_counts.tsv next to it.
+
+    The cache is rebuilt when the file's size or modification time changes,
+    or when words() changes (WORDS_VERSION).
+    """
+    path = Path(path)
+    stat = path.stat()
+    stamp = f"# source={path.name} size={stat.st_size} mtime_ns={stat.st_mtime_ns} words_version={WORDS_VERSION}"
+    cache = path.with_name(path.stem + "_word_counts.tsv")
+    if cache.exists():
+        with cache.open(encoding="utf-8") as f:
+            if f.readline().rstrip("\n") == stamp:
+                counts: Counter[str] = Counter()
+                for line in f:
+                    w, n = line.rstrip("\n").split("\t")
+                    counts[w] = int(n)
+                return counts
+    with path.open(encoding="utf-8") as f:
+        counts = count_words(f)
+    with cache.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(stamp + "\n")
+        for w, n in counts.most_common():
+            f.write(f"{w}\t{n}\n")
     return counts
 
 
@@ -206,31 +232,3 @@ def boundary_prf(pred_cuts: Cuts | Sequence[Cuts], gold_cuts: Cuts | Sequence[Cu
     else:
         f1 = 2 * precision * recall / (precision + recall)
     return BoundaryScores(precision, recall, f1, correct, predicted, gold)
-
-
-# --- Gold data -----------------------------------------------------------------
-
-
-def read_gold(path: str | Path) -> list[tuple[str, list[str]]]:
-    """Read a gold segmentation file: one word per line, `word<TAB>morph morph ...`.
-
-    Morphemes are separated by single spaces and must join back into the word
-    exactly (surface segmentation). Lines starting with # and blank lines are
-    skipped, and so is a first line that reads `word<TAB>segmentation`. Both
-    columns are normalized, so hand-typed text matches the corpus.
-    """
-    entries = []
-    with open(path, encoding="utf-8") as f:
-        for lineno, line in enumerate(f, 1):
-            line = line.rstrip("\n")
-            if not line.strip() or line.startswith("#") or (lineno == 1 and line.startswith("word\t")):
-                continue
-            cols = line.split("\t")
-            if len(cols) < 2:
-                raise ValueError(f"{path}:{lineno}: expected word<TAB>segmentation, got {line!r}")
-            word = normalize(cols[0])
-            morphemes = [normalize(m) for m in cols[1].split()]
-            if "".join(morphemes) != word:
-                raise ValueError(f"{path}:{lineno}: morphemes {morphemes} do not join into {word!r}")
-            entries.append((word, morphemes))
-    return entries
