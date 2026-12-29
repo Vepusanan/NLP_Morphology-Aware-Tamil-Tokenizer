@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tamiltok"
+version = "0.1.0"
+description = "A morphology-aware tokenizer for Tamil"
+readme = "README.md"
+requires-python = ">=3.11"
+# Direct dependencies only. Exact versions are pinned in requirements.txt,
+# which is generated from this list (see README.md).
+dependencies = [
+    "datasets",
+    "gradio",
+    "morfessor",
+    "pandas",
+    "scikit-learn",
+    "sentencepiece",
+    "sklearn-crfsuite",
+    "tokenizers",
+    "torch",
+    "transformers",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

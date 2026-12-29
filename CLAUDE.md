@@ -1,0 +1,31 @@
+# Morphology-Aware Tamil Tokenizer
+
+A four-person NLP project: build a Tamil tokenizer that respects morpheme boundaries and compare it with standard baselines. The importable package is `tamiltok`.
+
+## Commands
+
+- Install: `pip install -r requirements.txt && pip install -e .` (Python 3.11, inside `.venv`)
+- Test: `pytest`
+- Regenerate pins after changing dependencies in `pyproject.toml`: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt`
+
+## Rules
+
+- All logic lives in `src/tamiltok/`. Scripts, notebooks and the app import it and stay thin.
+- Clean text only through `src/tamiltok/normalize.py`. Don't write a second cleaning function elsewhere.
+- Never edit files in `data/raw/`. Everything in `data/clean/` must be rebuildable from it.
+- `data/gold/` is hand-made. Don't change or generate gold segmentations unless asked.
+- Never train or tune on the test split.
+- Write result tables to `results/` as CSV. Report numbers come from those files; never type them in by hand.
+- Read and write text with `encoding="utf-8"` explicitly, since Windows may default to something else.
+- One Tamil letter can be several Unicode code points, so `len(text)` is not a letter count. State which unit a metric uses.
+- Code must run on Colab/Kaggle as well as laptops: no absolute paths, and no assumption that a GPU exists.
+
+## Git
+
+- `main` always runs. Work on a branch (`feat/eval-script`) and open a pull request.
+- Commit messages say what changed and why.
+- Don't commit raw or clean data, trained models, or other large files.
+
+## Status
+
+Scaffold only: the modules in `src/tamiltok/` contain docstrings and no logic yet.

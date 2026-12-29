@@ -1,0 +1,31 @@
+# Data: raw downloads and the cleaned text built from them.
+# data/gold/ is deliberately NOT ignored: it is our dataset.
+/data/raw/*
+!/data/raw/.gitkeep
+/data/clean/*
+!/data/clean/.gitkeep
+
+# Trained tokenizers: share via Drive or HF Hub
+/models/*
+!/models/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local settings and secrets
+.env
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Tools and OS
+.gradio/
+.DS_Store
+.vscode/
+.idea/
