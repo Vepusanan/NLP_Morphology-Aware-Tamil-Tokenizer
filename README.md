@@ -34,6 +34,14 @@ This downloads Tamil Wikipedia (266 MB) into `data/raw/`, cleans it, and writes 
 
 For a quick test, add `--max-docs 2000 --out-dir /tmp/sample`.
 
+## Evaluate a tokenizer
+
+```bash
+python scripts/evaluate.py --tokenizer letter --text data/clean/test.txt --gold data/gold/test.tsv
+```
+
+This appends one row to `results/intrinsic.csv`: fertility (overall, frequent and rare words), compression, and boundary precision, recall and F1 against the gold segmentations. `--gold` is optional until the gold set exists; the format is in [data/gold/README.md](data/gold/README.md). Run with `--help` to list tokenizer names. `word`, `char` and `letter` are untrained reference points.
+
 ## Layout
 
 | Path | Contents | In git? |
