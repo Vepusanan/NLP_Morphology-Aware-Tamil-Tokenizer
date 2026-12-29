@@ -24,6 +24,16 @@ pytest
 
 On Windows, create the environment with `py -3.11 -m venv .venv`.
 
+## Build the corpus
+
+```bash
+python scripts/build_corpus.py
+```
+
+This downloads Tamil Wikipedia (266 MB) into `data/raw/`, cleans it, and writes `data/clean/train.txt`, `dev.txt` and `test.txt`, one sentence per line. Documents are split 90/5/5 with seed 42. The split is saved in `data/splits/wikipedia_ta.json`, which is in git, so everyone gets the same split. Sources and licences are in [data/SOURCES.md](data/SOURCES.md).
+
+For a quick test, add `--max-docs 2000 --out-dir /tmp/sample`.
+
 ## Layout
 
 | Path | Contents | In git? |
@@ -31,6 +41,7 @@ On Windows, create the environment with `py -3.11 -m venv .venv`.
 | `data/raw/` | Downloads exactly as fetched; never edited | No |
 | `data/clean/` | Normalized `train.txt`, `dev.txt`, `test.txt` | No |
 | `data/gold/` | Hand-segmented words: our dataset | Yes |
+| `data/splits/` | Which document is in train, dev or test | Yes |
 | `src/tamiltok/` | All project logic | Yes |
 | `scripts/` | Thin command-line wrappers around `src/` | Yes |
 | `models/` | Trained tokenizers; share via Drive or HF Hub | No |

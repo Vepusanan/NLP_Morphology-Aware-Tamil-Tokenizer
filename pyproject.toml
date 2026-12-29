@@ -13,8 +13,10 @@ requires-python = ">=3.11"
 dependencies = [
     "datasets",
     "gradio",
+    "huggingface-hub",
     "morfessor",
     "pandas",
+    "pyarrow",
     "scikit-learn",
     "sentencepiece",
     "sklearn-crfsuite",

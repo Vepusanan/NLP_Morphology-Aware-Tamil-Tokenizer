@@ -6,6 +6,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 
 - Install: `pip install -r requirements.txt && pip install -e .` (Python 3.11, inside `.venv`)
 - Test: `pytest`
+- Build corpus: `python scripts/build_corpus.py` (add `--max-docs 2000 --out-dir /tmp/sample` for a quick run)
 - Regenerate pins after changing dependencies in `pyproject.toml`: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt`
 
 ## Rules
@@ -14,7 +15,9 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Clean text only through `src/tamiltok/normalize.py`. Don't write a second cleaning function elsewhere.
 - Never edit files in `data/raw/`. Everything in `data/clean/` must be rebuildable from it.
 - `data/gold/` is hand-made. Don't change or generate gold segmentations unless asked.
-- Never train or tune on the test split.
+- Never train or tune on the test split. Never re-split: the document split in `data/splits/` is fixed.
+- Every tokenizer trains on the same `data/clean/train.txt`.
+- The Sri Lankan Tamil sample is for testing only; never train on it.
 - Write result tables to `results/` as CSV. Report numbers come from those files; never type them in by hand.
 - Read and write text with `encoding="utf-8"` explicitly, since Windows may default to something else.
 - One Tamil letter can be several Unicode code points, so `len(text)` is not a letter count. State which unit a metric uses.
@@ -28,4 +31,5 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 
 ## Status
 
-Scaffold only: the modules in `src/tamiltok/` contain docstrings and no logic yet.
+- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia.
+- Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal. Other modules are still docstrings only.
