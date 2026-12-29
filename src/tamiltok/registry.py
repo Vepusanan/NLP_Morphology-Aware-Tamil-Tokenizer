@@ -12,6 +12,10 @@ Registered here:
   (train them with scripts/train_baselines.py).
 - ref-mbert, ref-xlmr, ref-indicbert2, ref-gpt4, ref-gpt4o: pretrained
   tokenizers, downloaded into models/reference/ on first use.
+- morph-<segmenter>-<bpe|unigram>-<8k|16k|32k>: the morphology-aware
+  tokenizers, from models/morph/ (scripts/train_morph.py). morph-none-* is
+  the control with no segmentation. Add -oracle to use the gold segmentation
+  for gold words instead of the segmenter (evaluation only).
 
 Trained files live in models/ at the repo root, or in $TAMILTOK_MODELS if set.
 """
@@ -104,6 +108,30 @@ def _tiktoken_reference(name: str) -> Tokenizer:
     return TiktokenTokenizer(TIKTOKEN_REFERENCES[name], MODELS_DIR / "reference" / "tiktoken")
 
 
+GOLD_DIR = Path(__file__).resolve().parents[2] / "data" / "gold"
+
+
+def _morph(segmenter_name: str, algorithm: str, vocab_size: int, oracle: bool = False) -> Tokenizer:
+    from tamiltok.morph_tokenizer import MorphTokenizer, OracleSegmenter
+    from tamiltok.train_morph import load_segmenter, model_name, model_path
+
+    name = model_name(segmenter_name, algorithm, vocab_size)
+    path = model_path(MODELS_DIR, segmenter_name, algorithm, vocab_size)
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found; train it with scripts/train_morph.py --segmenters {segmenter_name}")
+    seg = load_segmenter(segmenter_name, MODELS_DIR / "segmenters")
+    if oracle:
+        # Gold words get their gold segmentation; for evaluation only, never for training.
+        from tamiltok.gold import read_gold
+
+        gold = {w: p for split in ("train", "dev", "test") if (f := GOLD_DIR / f"{split}.tsv").exists()
+                for w, p in read_gold(f)}  # fmt: skip
+        if not gold:
+            raise FileNotFoundError(f"no gold files in {GOLD_DIR}; the oracle needs them")
+        seg, name = OracleSegmenter(gold, seg), name + "-oracle"
+    return MorphTokenizer.load(path, seg, name)
+
+
 def _register_all() -> None:
     # Names are listed here, not imported, so that loading the registry stays fast.
     from tamiltok.train_baselines import ALGORITHMS, VOCAB_SIZES, model_name
@@ -115,6 +143,17 @@ def _register_all() -> None:
         register(name)(partial(_hf_reference, name))
     for name in ("ref-gpt4", "ref-gpt4o"):
         register(name)(partial(_tiktoken_reference, name))
+
+    from tamiltok.segmenter import NAMES as SEGMENTERS
+    from tamiltok.train_morph import ALGORITHMS as MORPH_ALGORITHMS
+    from tamiltok.train_morph import VOCAB_SIZES as MORPH_SIZES
+
+    for seg in ("none", *SEGMENTERS):
+        for algorithm in MORPH_ALGORITHMS:
+            for size in MORPH_SIZES:
+                base = f"morph-{seg}-{algorithm}-{size // 1000}k"
+                register(base)(partial(_morph, seg, algorithm, size))
+                register(base + "-oracle")(partial(_morph, seg, algorithm, size, True))
 
 
 _register_all()

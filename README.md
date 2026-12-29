@@ -67,6 +67,18 @@ python scripts/eval_segmenters.py --gold data/gold/test.tsv --final   # once, at
 
 The winner is the one with the best boundary F1 on dev. `eval_segmenters.py` also writes a sample of 50 wrong words per segmenter to `results/segmenter_errors_dev.tsv`, with an empty `category` column for the error analysis.
 
+## Train the morphology-aware tokenizers
+
+Each word is cut by a segmenter first; then BPE or Unigram is trained so that no token crosses a cut (every morph is its own pre-token, with ▁ only on a word's first morph).
+
+```bash
+python scripts/train_morph.py --segmenters none suffix          # works before any gold exists
+python scripts/train_morph.py --segmenters crf bilstm-crf       # after scripts/train_segmenters.py
+python scripts/evaluate.py --tokenizer morph-crf-bpe-8k morph-none-bpe-8k bpe-8k
+```
+
+`morph-none-*` uses the same pipeline with no segmentation: compare against it to see what segmentation alone adds. Add `-oracle` to a name (`morph-crf-bpe-8k-oracle`) to use the gold segmentation for gold words instead of the segmenter. Training the six for one segmenter takes about 9 minutes on a laptop (BPE about 10 s each, Unigram 2–3 min each, 1.6 GB peak), plus the time to segment 794k distinct words once; the segmented corpus is cached in `data/clean/pretokenized/` (about 250 MB per segmenter).
+
 ## Evaluate a tokenizer
 
 ```bash
