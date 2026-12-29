@@ -9,6 +9,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Evaluate: `python scripts/evaluate.py --tokenizer NAME --text data/clean/test.txt --gold data/gold/test.tsv` (appends to `results/intrinsic.csv`)
 - Train baselines: `python scripts/train_baselines.py`; compare splits: `python scripts/compare_pieces.py`
 - Gold set: `python scripts/sample_words.py` (once), then `python scripts/validate_gold.py [--write]`; workflow in `data/gold/README.md`
+- Segmenters: `python scripts/train_segmenters.py [--only crf]`, then `python scripts/eval_segmenters.py` (gold dev, appends to `results/segmenters.csv`)
 - Build corpus: `python scripts/build_corpus.py` (add `--max-docs 2000 --out-dir /tmp/sample` for a quick run)
 - Regenerate pins after changing dependencies in `pyproject.toml`: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt`
 
@@ -26,6 +27,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Hugging Face's WordPieceTrainer picks merges by frequency like BPE, not by WordPiece's likelihood score. Describe it that way in the report.
 - The Sri Lankan Tamil sample is for testing only; never train on it.
 - Score every tokenizer with `src/tamiltok/metrics.py` through `scripts/evaluate.py`. Don't change a metric to suit one tokenizer; a metric change means re-running every row.
+- A segmenter subclasses `tamiltok.segmenter.base.Segmenter` (`segment(word) -> list[str]`, pieces that join back to the word, never a piece starting with ்) and is listed in `segmenter.NAMES`. Segmenters train on gold train only; pick the winner on gold dev; score gold test once, at the end (`eval_segmenters.py --final`).
 - A tokenizer is anything with `tokenize(word) -> list[str]` (bytes for byte-level ones), registered by name in `src/tamiltok/registry.py`.
 - Write result tables to `results/` as CSV. Report numbers come from those files; never type them in by hand.
 - Read and write text with `encoding="utf-8"` explicitly, since Windows may default to something else.
@@ -40,5 +42,5 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 
 ## Status
 
-- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`, `gold.py` with `scripts/sample_words.py` and `scripts/validate_gold.py`.
-- Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal, the gold annotations themselves and the annotation guidelines. Other modules are still docstrings only.
+- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`, `gold.py` with `scripts/sample_words.py` and `scripts/validate_gold.py`, `segmenter/` (suffix list, Morfessor and semi-supervised Morfessor, CRF, BiLSTM-CRF with optional silver pretraining) with `scripts/train_segmenters.py` and `scripts/eval_segmenters.py`.
+- Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal, the gold annotations themselves and the annotation guidelines, so no segmenter has been trained on real gold yet. Other modules are still docstrings only.

@@ -116,17 +116,21 @@ def write_sheet(path: str | Path, rows: Iterable[Row]) -> None:
             f.write("\t".join(v.replace("\t", " ") for v in row.values()) + "\n")
 
 
-def read_gold(path: str | Path) -> list[tuple[str, list[str]]]:
-    """Read a final gold file as (word, surface pieces). Refuses unfinished or invalid rows."""
-    out = []
-    for row in read_sheet(path):
+def read_gold_rows(path: str | Path) -> list[Row]:
+    """Read a final gold file as rows. Refuses unfinished or invalid rows."""
+    rows = read_sheet(path)
+    for row in rows:
         errors, _ = check_row(row)
         if not row.done:
             errors.append("no surface segmentation")
         if errors:
             raise ValueError(f"{row.where}: {'; '.join(errors)}")
-        out.append((row.word, row.pieces))
-    return out
+    return rows
+
+
+def read_gold(path: str | Path) -> list[tuple[str, list[str]]]:
+    """Read a final gold file as (word, surface pieces). Refuses unfinished or invalid rows."""
+    return [(row.word, row.pieces) for row in read_gold_rows(path)]
 
 
 # --- Agreement -------------------------------------------------------------------

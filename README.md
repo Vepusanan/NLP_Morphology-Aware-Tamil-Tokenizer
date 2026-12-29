@@ -55,6 +55,18 @@ python scripts/validate_gold.py --write            # write data/gold/{train,dev,
 
 The file format, the surface/underlying rule and the annotation workflow are in [data/gold/README.md](data/gold/README.md).
 
+## Train and compare the segmenters
+
+A segmenter predicts the morpheme boundaries of any word, so the 3,000 gold words can be extended to the whole corpus. Six are built, simplest first: a suffix list, Morfessor (unsupervised, and semi-supervised with gold train), a character CRF, and a BiLSTM-CRF (plain, and pretrained on Morfessor's output).
+
+```bash
+python scripts/train_segmenters.py                 # all six into models/segmenters/ (~20 min on a laptop)
+python scripts/eval_segmenters.py                  # score on gold dev -> results/segmenters.csv
+python scripts/eval_segmenters.py --gold data/gold/test.tsv --final   # once, at the very end
+```
+
+The winner is the one with the best boundary F1 on dev. `eval_segmenters.py` also writes a sample of 50 wrong words per segmenter to `results/segmenter_errors_dev.tsv`, with an empty `category` column for the error analysis.
+
 ## Evaluate a tokenizer
 
 ```bash
