@@ -114,6 +114,19 @@ Checkpoints go to `--out-dir`. When a session ends, run the same command again: 
 
 If pretraining isn't possible, use `--scratch`: it fine-tunes randomly initialised 2-layer models, once per tokenizer.
 
+## Playground app (Step 10)
+
+```bash
+python app/app.py                                   # http://127.0.0.1:7860; TAMILTOK_SEGMENTER=crf to change the segmenter
+python scripts/build_space.py --segmenter crf       # self-contained Space folder in dist/space/
+cd dist/space && python app.py                      # test it exactly as the Space will run it
+hf auth login                                       # once, with a write token
+hf repos create USER/tamil-tokenizers --type space --sdk gradio
+hf upload USER/tamil-tokenizers dist/space . --repo-type space
+```
+
+The app shows the five 16k tokenizers as rows of token chips, plus a grey morpheme row from the segmenter and GPT-4o/GPT-4 counts. `build_space.py` copies only what the app loads: `app.py`, the `tamiltok` package, the five model files, the segmenter file, the cached tiktoken encodings, a short pinned `requirements.txt` and the Space card (`README.md`). The total is about 10 MB, so no Git LFS setup is needed: `hf upload` handles the binary files.
+
 ## Evaluate a tokenizer
 
 ```bash
@@ -136,7 +149,8 @@ This appends one row to `results/intrinsic.csv`: fertility (overall, frequent an
 | `models/` | Trained tokenizers; share via Drive or HF Hub | No |
 | `configs/` | Model settings for Step 9 | Yes |
 | `results/` | CSV tables and plots | Yes |
-| `app/` | Gradio demo | Yes |
+| `app/` | Gradio playground (`app.py`); logic in `src/tamiltok/playground.py` | Yes |
+| `dist/` | Built Space folder from `scripts/build_space.py` | No |
 | `tests/` | Tests | Yes |
 
 ## Working together
