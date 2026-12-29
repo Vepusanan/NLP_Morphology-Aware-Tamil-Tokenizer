@@ -7,6 +7,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Install: `pip install -r requirements.txt && pip install -e .` (Python 3.11, inside `.venv`)
 - Test: `pytest`
 - Evaluate: `python scripts/evaluate.py --tokenizer NAME --text data/clean/test.txt --gold data/gold/test.tsv` (appends to `results/intrinsic.csv`)
+- Train baselines: `python scripts/train_baselines.py`; compare splits: `python scripts/compare_pieces.py`
 - Build corpus: `python scripts/build_corpus.py` (add `--max-docs 2000 --out-dir /tmp/sample` for a quick run)
 - Regenerate pins after changing dependencies in `pyproject.toml`: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt`
 
@@ -17,7 +18,9 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Never edit files in `data/raw/`. Everything in `data/clean/` must be rebuildable from it.
 - `data/gold/` is hand-made. Don't change or generate gold segmentations unless asked.
 - Never train or tune on the test split. Never re-split: the document split in `data/splits/` is fixed.
-- Every tokenizer trains on the same `data/clean/train.txt`.
+- Every tokenizer trains on the same text: `data/clean/train_tokenizer.txt`, a fixed 750k-sentence sample of `train.txt` made by `scripts/train_baselines.py`. A new tokenizer (including the morphology-aware one) must use the same file and vocabulary sizes.
+- Never add a normalizer, lowercasing, NFD/NFKD or accent stripping to a tokenizer: Tamil vowel signs are combining marks and would be deleted silently.
+- Hugging Face's WordPieceTrainer picks merges by frequency like BPE, not by WordPiece's likelihood score. Describe it that way in the report.
 - The Sri Lankan Tamil sample is for testing only; never train on it.
 - Score every tokenizer with `src/tamiltok/metrics.py` through `scripts/evaluate.py`. Don't change a metric to suit one tokenizer; a metric change means re-running every row.
 - A tokenizer is anything with `tokenize(word) -> list[str]` (bytes for byte-level ones), registered by name in `src/tamiltok/registry.py`.
@@ -34,5 +37,5 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 
 ## Status
 
-- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` with reference tokenizers (word, char, letter).
+- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`.
 - Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal, gold set (`data/gold/test.tsv`). Other modules are still docstrings only.

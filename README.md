@@ -34,10 +34,22 @@ This downloads Tamil Wikipedia (266 MB) into `data/raw/`, cleans it, and writes 
 
 For a quick test, add `--max-docs 2000 --out-dir /tmp/sample`.
 
+## Train the baseline tokenizers
+
+```bash
+python scripts/train_baselines.py      # BPE, Unigram, WordPiece at 8k, 16k, 32k: about 8 minutes
+python scripts/compare_pieces.py       # how each one splits 10 Tamil words
+```
+
+All nine train on the same fixed sample of 750,000 sentences from `train.txt` (seed 42, about 195 MB), written to `data/clean/train_tokenizer.txt`. The full file would need about 6 GB of memory for Unigram. Models go to `models/baselines/`, which is not in git. Every teammate can rebuild identical models, or share the folder via Drive.
+
+The reference tokenizers `ref-mbert`, `ref-xlmr`, `ref-indicbert2`, `ref-gpt4` and `ref-gpt4o` download on first use (about 30 MB).
+
 ## Evaluate a tokenizer
 
 ```bash
 python scripts/evaluate.py --tokenizer letter --text data/clean/test.txt --gold data/gold/test.tsv
+python scripts/evaluate.py --tokenizer bpe-8k unigram-8k wordpiece-8k ref-xlmr    # several at once
 ```
 
 This appends one row to `results/intrinsic.csv`: fertility (overall, frequent and rare words), compression, and boundary precision, recall and F1 against the gold segmentations. `--gold` is optional until the gold set exists; the format is in [data/gold/README.md](data/gold/README.md). Run with `--help` to list tokenizer names. `word`, `char` and `letter` are untrained reference points.

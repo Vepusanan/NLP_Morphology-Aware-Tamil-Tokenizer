@@ -1,7 +1,8 @@
-"""Score one tokenizer and append one row to results/intrinsic.csv.
+"""Score tokenizers and append one row per tokenizer to results/intrinsic.csv.
 
 Usage:
     python scripts/evaluate.py --tokenizer letter --text data/clean/test.txt --gold data/gold/test.tsv
+    python scripts/evaluate.py --tokenizer bpe-8k unigram-8k wordpiece-8k   # several at once
 
 --gold is optional until the gold set exists; without it the boundary columns
 are left empty. Rare words are those seen fewer than --rare-threshold times in
@@ -108,24 +109,10 @@ def append_row(out: Path, row: dict) -> None:
         writer.writerow({k: fmt(v) if not isinstance(v, str) else v for k, v in row.items()})
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tokenizer", required=True, help=f"one of: {', '.join(registry.names())}")
-    parser.add_argument("--text", type=Path, default=ROOT / "data/clean/test.txt")
-    parser.add_argument("--gold", type=Path, help="gold segmentations, word<TAB>morph morph ...")
-    parser.add_argument("--train", type=Path, default=ROOT / "data/clean/train.txt")
-    parser.add_argument("--rare-threshold", type=int, default=5)
-    parser.add_argument("--out", type=Path, default=ROOT / "results/intrinsic.csv")
-    args = parser.parse_args()
-    if args.gold and not args.gold.exists():
-        parser.error(f"gold file not found: {args.gold}")
-
-    start = time.time()
-    tok = registry.load(args.tokenizer)
-    train = train_counts(args.train)
-    counts = read_counts(args.text)
+def evaluate(name: str, args: argparse.Namespace, train: Counter[str], counts: Counter[str]) -> dict:
+    """Score one tokenizer; returns one CSV row."""
+    tok = registry.load(name)
     segmented = segment_types(tok, counts)
-
     rare = {w: n for w, n in counts.items() if train[w] < args.rare_threshold}
     frequent = {w: n for w, n in counts.items() if train[w] >= args.rare_threshold}
     n_words = sum(counts.values())
@@ -133,7 +120,7 @@ def main() -> None:
     row = {
         "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_commit": git_commit(),
-        "tokenizer": args.tokenizer,
+        "tokenizer": name,
         "vocab_size": getattr(tok, "vocab_size", None),
         "text": rel(args.text),
         "gold": rel(args.gold) if args.gold else "",
@@ -149,7 +136,6 @@ def main() -> None:
         "chars_per_token": comp.chars_per_token,
         "bytes_per_token": comp.bytes_per_token,
     }
-
     if args.gold:
         gold = read_gold(args.gold)
         pieces = [tok.tokenize(word) for word, _ in gold]
@@ -165,12 +151,36 @@ def main() -> None:
             # Pieces that don't join back into the word (e.g. [UNK]) make cut positions unreliable.
             "gold_not_reconstructed": sum(not reconstructs(p, w) for p, (w, _) in zip(pieces, gold)),
         }
+    return row
 
-    append_row(args.out, row)
-    for key in COLUMNS[7:]:
-        if key in row:
-            print(f"{key:<24} {fmt(row[key])}")
-    print(f"\nAppended to {rel(args.out)} in {time.time() - start:.0f}s")
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--tokenizer", required=True, nargs="+", metavar="NAME",
+                        help=f"one or more of: {', '.join(registry.names())}")  # fmt: skip
+    parser.add_argument("--text", type=Path, default=ROOT / "data/clean/test.txt")
+    parser.add_argument("--gold", type=Path, help="gold segmentations, word<TAB>morph morph ...")
+    parser.add_argument("--train", type=Path, default=ROOT / "data/clean/train.txt")
+    parser.add_argument("--rare-threshold", type=int, default=5)
+    parser.add_argument("--out", type=Path, default=ROOT / "results/intrinsic.csv")
+    args = parser.parse_args()
+    if args.gold and not args.gold.exists():
+        parser.error(f"gold file not found: {args.gold}")
+    unknown = [n for n in args.tokenizer if n not in registry.names()]
+    if unknown:
+        parser.error(f"unknown tokenizer(s): {', '.join(unknown)}")
+
+    train = train_counts(args.train)
+    counts = read_counts(args.text)
+    for name in args.tokenizer:
+        start = time.time()
+        row = evaluate(name, args, train, counts)
+        append_row(args.out, row)
+        print(f"== {name}")
+        for key in COLUMNS[7:]:
+            if key in row:
+                print(f"{key:<24} {fmt(row[key])}")
+        print(f"Appended to {rel(args.out)} in {time.time() - start:.0f}s\n")
 
 
 if __name__ == "__main__":
