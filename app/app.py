@@ -15,6 +15,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 if (HERE / "models").is_dir():  # the Space layout: models/ ships next to app.py
     os.environ.setdefault("TAMILTOK_MODELS", str(HERE / "models"))
+# No outbound calls at run time: Gradio's usage analytics off unless asked for.
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 
 import gradio as gr  # noqa: E402
 
