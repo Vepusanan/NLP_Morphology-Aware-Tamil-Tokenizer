@@ -11,6 +11,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - Gold set: `python scripts/sample_words.py` (once), then `python scripts/validate_gold.py [--write]`; workflow in `data/gold/README.md`
 - Segmenters: `python scripts/train_segmenters.py [--only crf]`, then `python scripts/eval_segmenters.py` (gold dev, appends to `results/segmenters.csv`)
 - Morphology-aware tokenizers: `python scripts/train_morph.py --segmenters none suffix crf` (BPE and Unigram at 8k/16k/32k into `models/morph/`; names `morph-<segmenter>-<algorithm>-<size>`, `-oracle` for gold segmentation)
+- Intrinsic comparison: `python scripts/run_intrinsic.py [--segmenter crf]` (every tokenizer × corpus_test, gold_test, srilanka), then `python scripts/plot_intrinsic.py` (figures in `results/figures/`, table in `results/intrinsic_summary.md`); examples for a surprise: `python scripts/examples.py A B [--fertility]`
 - Build corpus: `python scripts/build_corpus.py` (add `--max-docs 2000 --out-dir /tmp/sample` for a quick run)
 - Regenerate pins after changing dependencies in `pyproject.toml`: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt`
 
@@ -31,7 +32,7 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 - A segmenter subclasses `tamiltok.segmenter.base.Segmenter` (`segment(word) -> list[str]`, pieces that join back to the word, never a piece starting with ்) and is listed in `segmenter.NAMES`. Segmenters train on gold train only; pick the winner on gold dev; score gold test once, at the end (`eval_segmenters.py --final`).
 - The morphology-aware tokenizer (`morph_tokenizer.py`) makes each morph its own HF pre-token, ▁ only on a word's first morph, plus 256 byte tokens, so `decode(encode(text)) == text`. Its `tokenizer.json` has a placeholder pre-tokenizer: always load it with `MorphTokenizer.load` and its segmenter. `morph-none-*` (no segmentation, same HF pipeline) is the control to compare against, as well as the SentencePiece baselines.
 - A tokenizer is anything with `tokenize(word) -> list[str]` (bytes for byte-level ones), registered by name in `src/tamiltok/registry.py`.
-- Write result tables to `results/` as CSV. Report numbers come from those files; never type them in by hand.
+- Write result tables to `results/` as CSV. `results/intrinsic.csv` has a `test_set` column (corpus_test, gold_test, srilanka); figures use the latest row per tokenizer and test set. Fill in `results/expectations.md` before plotting real results. Report numbers come from those files; never type them in by hand.
 - Read and write text with `encoding="utf-8"` explicitly, since Windows may default to something else.
 - One Tamil letter can be several Unicode code points, so `len(text)` is not a letter count. State which unit a metric uses.
 - Code must run on Colab/Kaggle as well as laptops: no absolute paths, and no assumption that a GPU exists.
@@ -44,5 +45,5 @@ A four-person NLP project: build a Tamil tokenizer that respects morpheme bounda
 
 ## Status
 
-- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`, `gold.py` with `scripts/sample_words.py` and `scripts/validate_gold.py`, `segmenter/` (suffix list, Morfessor and semi-supervised Morfessor, CRF, BiLSTM-CRF with optional silver pretraining) with `scripts/train_segmenters.py` and `scripts/eval_segmenters.py`, `morph_tokenizer.py` and `train_morph.py` with `scripts/train_morph.py`.
+- Done: `normalize.py` (normalize, tamil_ratio), `corpus.py` (cleaning, sentence split, document split, dedup), `scripts/build_corpus.py` for Tamil Wikipedia, `metrics.py` and `scripts/evaluate.py`, `registry.py` (word, char, letter, the nine baselines, five pretrained reference tokenizers), `train_baselines.py`, `gold.py` with `scripts/sample_words.py` and `scripts/validate_gold.py`, `segmenter/` (suffix list, Morfessor and semi-supervised Morfessor, CRF, BiLSTM-CRF with optional silver pretraining) with `scripts/train_segmenters.py` and `scripts/eval_segmenters.py`, `morph_tokenizer.py` and `train_morph.py` with `scripts/train_morph.py`, `report.py` and `analysis.py` with `scripts/run_intrinsic.py`, `scripts/plot_intrinsic.py` and `scripts/examples.py`.
 - Not yet: web text source, Sri Lankan Tamil test sample, near-duplicate removal, the gold annotations themselves and the annotation guidelines, so no segmenter has been trained on real gold yet. 

@@ -79,6 +79,16 @@ python scripts/evaluate.py --tokenizer morph-crf-bpe-8k morph-none-bpe-8k bpe-8k
 
 `morph-none-*` uses the same pipeline with no segmentation: compare against it to see what segmentation alone adds. Add `-oracle` to a name (`morph-crf-bpe-8k-oracle`) to use the gold segmentation for gold words instead of the segmenter. Training the six for one segmenter takes about 9 minutes on a laptop (BPE about 10 s each, Unigram 2–3 min each, 1.6 GB peak), plus the time to segment 794k distinct words once; the segmented corpus is cached in `data/clean/pretokenized/` (about 250 MB per segmenter).
 
+## Run the intrinsic comparison
+
+```bash
+python scripts/run_intrinsic.py --segmenter crf    # every tokenizer on every test set that exists
+python scripts/plot_intrinsic.py                   # results/figures/*.png and results/intrinsic_summary.md
+python scripts/examples.py morph-crf-bpe-16k bpe-16k   # real words behind a difference
+```
+
+The three test sets are the corpus test split (`corpus_test`), the gold test words counted once each (`gold_test`), and the Sri Lankan Tamil sample (`srilanka`, from `data/clean/srilanka_test.txt`). Sets whose files don't exist yet are skipped with a message. Write down what you expect in `results/expectations.md` before plotting.
+
 ## Evaluate a tokenizer
 
 ```bash
