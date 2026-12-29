@@ -158,6 +158,7 @@ numpy==2.4.6 ; python_full_version < '3.12'
     #   pandas
     #   scikit-learn
     #   scipy
+    #   seqeval
     #   transformers
 numpy==2.6.0 ; python_full_version >= '3.12'
     # via
@@ -168,6 +169,7 @@ numpy==2.6.0 ; python_full_version >= '3.12'
     #   pandas
     #   scikit-learn
     #   scipy
+    #   seqeval
     #   transformers
 nvidia-cublas==13.4.3.11 ; sys_platform == 'linux'
     # via
@@ -286,10 +288,12 @@ safetensors==0.8.0
 scikit-learn==1.9.1 ; python_full_version < '3.12'
     # via
     #   tamiltok (pyproject.toml)
+    #   seqeval
     #   sklearn-crfsuite
 scikit-learn==1.10.0 ; python_full_version >= '3.12'
     # via
     #   tamiltok (pyproject.toml)
+    #   seqeval
     #   sklearn-crfsuite
 scipy==1.17.1 ; python_full_version < '3.12'
     # via scikit-learn
@@ -298,6 +302,8 @@ scipy==1.18.1 ; python_full_version >= '3.12'
 semantic-version==2.10.0
     # via gradio
 sentencepiece==0.2.3
+    # via tamiltok (pyproject.toml)
+seqeval==1.2.2
     # via tamiltok (pyproject.toml)
 setuptools==84.2.1
     # via torch

@@ -152,6 +152,19 @@ class BaselineTokenizer:
             self._hf = Tokenizer.from_file(str(self.path))
             self.vocab_size = self._hf.get_vocab_size()
 
+    def ids(self, word: str) -> list[int]:
+        """Token ids of one word (no special tokens), for training models."""
+        if self.path.suffix == ".model":
+            return self._sp.encode(word)
+        return self._hf.encode(word, add_special_tokens=False).ids
+
+    def token_id(self, token: str) -> int | None:
+        """The id of a token such as "<pad>" or "[MASK]", or None if the vocabulary lacks it."""
+        if self.path.suffix == ".model":
+            i = self._sp.piece_to_id(token)
+            return i if self._sp.id_to_piece(i) == token else None
+        return self._hf.token_to_id(token)
+
     def tokenize(self, word: str) -> list[str] | list[bytes]:
         if self.path.suffix != ".model":
             return self._hf.encode(word, add_special_tokens=False).tokens

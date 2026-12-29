@@ -19,6 +19,7 @@ dependencies = [
     "pandas",
     "pyarrow",
     "scikit-learn",
+    "seqeval",
     "sentencepiece",
     "sklearn-crfsuite",
     "tiktoken",

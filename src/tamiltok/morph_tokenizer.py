@@ -143,6 +143,13 @@ class MorphTokenizer:
     def encode_tokens(self, text: str) -> list[str]:
         return self.hf.encode(text, add_special_tokens=False).tokens
 
+    def ids(self, word: str) -> list[int]:
+        """Token ids of one word (no special tokens), for training models."""
+        return self.encode(word)
+
+    def token_id(self, token: str) -> int | None:
+        return self.hf.token_to_id(token)
+
     def decode(self, ids: Sequence[int]) -> str:
         return self.hf.decode(list(ids), skip_special_tokens=False)
 

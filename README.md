@@ -89,6 +89,31 @@ python scripts/examples.py morph-crf-bpe-16k bpe-16k   # real words behind a dif
 
 The three test sets are the corpus test split (`corpus_test`), the gold test words counted once each (`gold_test`), and the Sri Lankan Tamil sample (`srilanka`, from `data/clean/srilanka_test.txt`). Sets whose files don't exist yet are skipped with a message. Write down what you expect in `results/expectations.md` before plotting.
 
+## Downstream experiments (Step 9)
+
+One tiny BERT (4 layers, hidden size 256, 4 heads; settings in `configs/mlm_tiny.json`) is pretrained per tokenizer with masked language modelling. Each is then fine-tuned on news classification, NER and sentiment with 3 seeds.
+
+```bash
+# 1. Smoke test on 1% of the data, all five tokenizers (about 30 min on a laptop CPU)
+python scripts/run_downstream.py --segmenter crf --data-fraction 0.01 --seeds 1 --results /tmp/smoke.csv
+# 2. Check sequence lengths: the share cut at 256 tokens should be well under 1% for all five
+python scripts/pretrain_mlm.py --lengths bpe-16k unigram-16k wordpiece-16k morph-crf-bpe-16k morph-crf-unigram-16k
+# 3. Full runs (on a GPU), then the summary
+python scripts/run_downstream.py --segmenter crf --out-dir /content/drive/MyDrive/tamiltok/mlm --max-minutes 200
+python scripts/summarize_downstream.py        # results/downstream_summary.md, mean ± std, ties marked
+```
+
+**On Colab or Kaggle:**
+1. Clone the repo and install it.
+2. Mount Drive.
+3. Set `TAMILTOK_MODELS` to a Drive folder holding `baselines/`, `morph/` and `segmenters/`.
+4. Put `train.txt` and `dev.txt` on Drive too, or rebuild them with `scripts/build_corpus.py`.
+5. Pass `--train` and `--dev` if the clean data isn't in `data/clean/`.
+
+Checkpoints go to `--out-dir`. When a session ends, run the same command again: it resumes at the same step, with the same data order and the same masks. Finished runs and finished (model, task, seed) rows are skipped. `--max-minutes` stops cleanly before Colab's limit.
+
+If pretraining isn't possible, use `--scratch`: it fine-tunes randomly initialised 2-layer models, once per tokenizer.
+
 ## Evaluate a tokenizer
 
 ```bash
@@ -109,6 +134,7 @@ This appends one row to `results/intrinsic.csv`: fertility (overall, frequent an
 | `src/tamiltok/` | All project logic | Yes |
 | `scripts/` | Thin command-line wrappers around `src/` | Yes |
 | `models/` | Trained tokenizers; share via Drive or HF Hub | No |
+| `configs/` | Model settings for Step 9 | Yes |
 | `results/` | CSV tables and plots | Yes |
 | `app/` | Gradio demo | Yes |
 | `tests/` | Tests | Yes |
