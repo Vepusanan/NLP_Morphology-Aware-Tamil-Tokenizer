@@ -30,8 +30,8 @@ PLAYGROUND = Playground(os.environ.get("TAMILTOK_SEGMENTER", DEFAULT_SEGMENTER))
 
 
 def run(text: str):
-    chips, table = PLAYGROUND.analyse(text)
-    return chips, table
+    chips, explanation, table = PLAYGROUND.analyse(text)
+    return chips, explanation, table
 
 
 with gr.Blocks(title="Tamil tokenizer playground") as demo:
@@ -44,12 +44,14 @@ with gr.Blocks(title="Tamil tokenizer playground") as demo:
     button = gr.Button("Tokenize", variant="primary")
     # Outputs are created first (unrendered) so the examples can fill them, then placed below the examples.
     chips = gr.HTML(render=False)
+    explanation = gr.HTML(render=False)
     stats = gr.Dataframe(headers=STATS_HEADERS, label="Counts (GPT rows show what the same text costs in OpenAI models)",
                          interactive=False, wrap=True, render=False)  # fmt: skip
-    gr.Examples(examples=[[t] for t, _ in EXAMPLES], inputs=text, outputs=[chips, stats], fn=run,
+    gr.Examples(examples=[[t] for t, _ in EXAMPLES], inputs=text, outputs=[chips, explanation, stats], fn=run,
                 run_on_click=True, cache_examples=False, api_visibility="private", example_labels=[label for _, label in EXAMPLES],
                 label="Examples (the last three are Sri Lankan Tamil)")  # fmt: skip
     chips.render()
+    explanation.render()
     stats.render()
     gr.Markdown(
         "Text is normalized first (Unicode NFC, invisible characters removed), as in training. "
@@ -58,9 +60,9 @@ with gr.Blocks(title="Tamil tokenizer playground") as demo:
 
     # Event handlers: when the event fires, Gradio calls run() with the current value of each input
     # component and puts the returned values into the output components, in order.
-    button.click(run, inputs=text, outputs=[chips, stats], api_name="tokenize")
-    text.submit(run, inputs=text, outputs=[chips, stats], api_visibility="private")  # Enter in the textbox
-    demo.load(run, inputs=text, outputs=[chips, stats], api_visibility="private")  # fill the page on first load
+    button.click(run, inputs=text, outputs=[chips, explanation, stats], api_name="tokenize")
+    text.submit(run, inputs=text, outputs=[chips, explanation, stats], api_visibility="private")  # Enter in the textbox
+    demo.load(run, inputs=text, outputs=[chips, explanation, stats], api_visibility="private")  # fill the page on first load
 
 if __name__ == "__main__":
     demo.launch(css=CSS)
