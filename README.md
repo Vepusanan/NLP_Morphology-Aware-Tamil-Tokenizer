@@ -114,18 +114,45 @@ Checkpoints go to `--out-dir`. When a session ends, run the same command again: 
 
 If pretraining isn't possible, use `--scratch`: it fine-tunes randomly initialised 2-layer models, once per tokenizer.
 
-## Playground app (Step 10)
+## Playground app and Hugging Face Space (Steps 10–11)
 
 ```bash
 python app/app.py                                   # http://127.0.0.1:7860; TAMILTOK_SEGMENTER=crf to change the segmenter
-python scripts/build_space.py --segmenter crf       # self-contained Space folder in dist/space/
+python scripts/build_space.py --check               # what would be copied, pins, anything missing; writes nothing
+python scripts/build_space.py                       # self-contained Space folder in dist/space/ (suffix segmenter)
 cd dist/space && python app.py                      # test it exactly as the Space will run it
-hf auth login                                       # once, with a write token
-hf repos create USER/tamil-tokenizers --type space --sdk gradio
+hf auth login                                       # once, with a write token; never commit or paste the token
+hf repos create USER/tamil-tokenizers --type space --sdk gradio --private
 hf upload USER/tamil-tokenizers dist/space . --repo-type space
 ```
 
-The app shows the five 16k tokenizers as rows of token chips, plus a grey morpheme row from the segmenter and GPT-4o/GPT-4 counts. `build_space.py` copies only what the app loads: `app.py`, the `tamiltok` package, the five model files, the segmenter file, the cached tiktoken encodings, a short pinned `requirements.txt` and the Space card (`README.md`). The total is about 10 MB, so no Git LFS setup is needed: `hf upload` handles the binary files.
+The app shows the five 16k tokenizers as rows of token chips, a grey morpheme row from the segmenter, and GPT-4o/GPT-4 token counts.
+
+**What the Space folder contains.** `build_space.py` copies only what the app loads, so the Space needs no `pip install -e .`:
+
+| In `dist/space/` | From |
+|---|---|
+| `app.py` | `app/app.py` |
+| `segmenter.txt` | `--segmenter` (the app reads it) |
+| `tamiltok/` | `src/tamiltok/` |
+| `models/baselines/` `bpe-16k.model`, `unigram-16k.model`, `wordpiece-16k.json` | `models/baselines/` |
+| `models/morph/` `morph-<seg>-bpe-16k.json`, `morph-<seg>-unigram-16k.json` | `models/morph/` |
+| `models/segmenters/<seg>.pkl` or `.pt` (none for `suffix`) | `models/segmenters/` |
+| `models/reference/tiktoken/` (2 files) | `models/reference/tiktoken/`, checked against tiktoken's sha256 |
+| `requirements.txt` | pins from our `requirements.txt` |
+| `README.md` | the Space card (`sdk: gradio`, `sdk_version`, `python_version: "3.11"`, `app_file: app.py`, `license`) |
+
+With the suffix segmenter this is 40 files, about 9 MB, so no Git LFS setup is needed: `hf upload` handles the binary files.
+
+- `--segmenter` takes `suffix` (the default), `morfessor`, `morfessor-semi`, `crf`, `bilstm-crf`, `bilstm-crf-silver`, or `none` (the control, which has no morpheme row).
+- Keep `suffix` until a segmenter has won on real gold dev, then rebuild with the winner after `train_segmenters.py` and `train_morph.py`.
+- The build refuses if any file is missing or a tiktoken file has the wrong hash, since tiktoken would download that file again.
+- Only the BiLSTM segmenters add torch, pinned to the CPU-only build.
+- Models stay out of git (`models/` and `dist/` are ignored). Rebuild the folder from `models/` whenever they change.
+
+**At run time the Space downloads nothing.** The tiktoken files are bundled and Gradio's usage analytics are off. Checked by running a copy of the folder in a fresh Python 3.11 environment with only its `requirements.txt` installed and the network blocked: all 7 tokenizers loaded and all six examples worked.
+
+**Keep the Space private** until the licences in `data/SOURCES.md` are confirmed. Making it public is a manual step in the Space settings.
 
 ## Evaluate a tokenizer
 

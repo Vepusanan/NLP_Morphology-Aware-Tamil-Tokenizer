@@ -28,6 +28,12 @@ Downloaded from the Hugging Face Hub on first use into the Hugging Face cache (n
 - **Sentiment:** [`ai4bharat/IndicSentiment`](https://huggingface.co/datasets/ai4bharat/IndicSentiment), files `data/validation/ta.json` and `data/test/ta.json`, revision `dc8f3f66886531c6897fedffca1e938a68fc5013`. There is no training split, so the 1,154 labelled rows (2 unlabelled dropped) are pooled and split 70/15/15, stratified, seed 42. The scores are not comparable to papers that use the official split.
 - **Not used:** Naamapadam (`ai4bharat/naamapadam`, CC0) is distributed as a zip without a standard loader; WikiANN was simpler. Swap it in if WikiANN's noise becomes a problem.
 
-## Playground Space (Step 10)
+## Playground Space (Steps 10–11)
 
-The Space built by `scripts/build_space.py` redistributes our trained tokenizers, which are derived from Tamil Wikipedia (see above). Its card credits Wikipedia and uses the `cc-by-sa-4.0` tag as the cautious choice; the team should confirm that before making the Space public. It also ships the two tiktoken encoding files (OpenAI's `cl100k_base` and `o200k_base`, as the `tiktoken` package downloads them; the package is MIT-licensed, but check the files' own terms before going public) so the Space needs no download at start-up.
+The Space built by `scripts/build_space.py` redistributes files, so its licences must be settled before it is made public. Until then, keep it private (`hf repos create ... --private`).
+
+| What the Space ships | Source | Licence status |
+|---|---|---|
+| Our five 16k tokenizers (and the segmenter file, if any) | Trained by us on `data/clean/train_tokenizer.txt`, a sample of Tamil Wikipedia (see above); the segmenters also use our hand-made gold set | **To confirm.** The Space card uses `cc-by-sa-4.0` as the intended, cautious choice, since the training text is CC BY-SA. Whether a trained model is a derivative of the text is unsettled; the team decides and records it here. |
+| `models/reference/tiktoken/` (2 files) | OpenAI's `cl100k_base` and `o200k_base` encoding files, as the `tiktoken` package downloads them from `openaipublic.blob.core.windows.net` | **To confirm.** The `tiktoken` package is MIT-licensed, but no licence statement covering the encoding files themselves has been checked. Confirm the terms before redistributing them, or drop the GPT rows (the app still runs without them). |
+| `tamiltok/`, `app.py` | Our code | The project's own licence (none chosen yet in `pyproject.toml`). |

@@ -83,3 +83,46 @@ def test_space_pins_and_model_list(tmp_path):
 def test_space_build_refuses_missing_models(tmp_path):
     with pytest.raises(FileNotFoundError):
         space.build(tmp_path / "out", "suffix", models_dir=tmp_path / "nothing", log=lambda *_: None)
+
+
+def test_space_requirements_per_segmenter(tmp_path):
+    req = tmp_path / "requirements.txt"
+    req.write_text("\n".join(f"{p}==1.0" for p in space.BASE + ["morfessor", "sklearn-crfsuite", "python-crfsuite",
+                                                                 "scikit-learn", "torch"]) + "\n", encoding="utf-8")  # fmt: skip
+    for name in space.SEGMENTERS:
+        lines = space.requirements(name, req)
+        has_torch = any(line.startswith("torch") for line in lines)
+        assert has_torch == name.startswith("bilstm"), name
+        if has_torch:
+            assert "torch==1.0+cpu" in lines and lines[0].startswith("--extra-index-url https://download.pytorch.org")
+    assert space.DEFAULT_SEGMENTER == "suffix"
+    with pytest.raises(KeyError):
+        space.needed_models(Path("m"), "no-such-segmenter")
+
+
+def test_space_tiktoken_names_match_tiktoken():
+    tiktoken_ext = pytest.importorskip("tiktoken_ext.openai_public")
+    src = Path(tiktoken_ext.__file__).read_text(encoding="utf-8")
+    for url, sha256 in space.TIKTOKEN_ENCODINGS.values():
+        assert url in src and sha256 in src  # the URL and hash tiktoken itself checks
+    names = {space.tiktoken_cache_name(u) for u, _ in space.TIKTOKEN_ENCODINGS.values()}
+    assert names == {"9b5ad71b2ce5302211f9c61530b329a4922fc6a4", "fb374d419588a4632f3f557e76b4b70aebbca790"}
+
+
+def test_space_check_flags_a_corrupt_tiktoken_file(tmp_path):
+    url, _ = space.TIKTOKEN_ENCODINGS["cl100k_base"]
+    bad = tmp_path / "reference" / "tiktoken" / space.tiktoken_cache_name(url)
+    bad.parent.mkdir(parents=True)
+    bad.write_bytes(b"not the encoding")
+    plan = space.check("suffix", tmp_path)
+    assert not plan.ok and plan.bad_hash == ["cl100k_base"]
+
+
+def test_space_build_does_not_replace_a_foreign_folder(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "notes.txt").write_text("keep me", encoding="utf-8")
+    monkeypatch.setattr(space, "check", lambda *a, **k: space.Plan("suffix", {}, ["gradio==1"]))
+    with pytest.raises(FileExistsError):
+        space.build(out, "suffix", log=lambda *_: None)
+    assert (out / "notes.txt").exists()
