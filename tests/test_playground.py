@@ -6,7 +6,25 @@ from pathlib import Path
 import pytest
 
 from tamiltok import playground, space
-from tamiltok.playground import EXAMPLES, STATS_HEADERS, Chip, Playground, chips_for, lineup
+from tamiltok.playground import (
+    EXAMPLES,
+    MATCH,
+    MATCH_PLUS,
+    OTHER,
+    SOME,
+    STATS_HEADERS,
+    WHOLE,
+    WHOLE_OK,
+    Chip,
+    Playground,
+    chips_for,
+    explain,
+    gloss,
+    lineup,
+    morphemes,
+    verdict,
+)
+from tamiltok.segmenter.suffix import SuffixSegmenter
 
 
 class Fake:
@@ -49,7 +67,7 @@ def test_chips_mark_word_start_and_bytes():
 
 
 def test_analyse_rows_and_table(pg):
-    page, table = pg.analyse("வீடுகளில்  குழந்தைகள்")
+    page, note, table = pg.analyse("வீடுகளில்  குழந்தைகள்")
     assert "How to read this" in page
     assert "not available in this deployment" in page  # the missing WordPiece row, not a crash
     assert page.count("Morphemes (suffix segmenter)") == 1
@@ -61,9 +79,10 @@ def test_analyse_rows_and_table(pg):
 
 
 def test_analyse_empty_and_escaping(pg):
-    page, table = pg.analyse("   ")
-    assert table == [] and "Type or paste" in page
-    page, _ = pg.analyse("<b>x</b>")
+    page, note, table = pg.analyse("   ")
+    assert table == [] and note == "" and "Type or paste" in page
+    page, note, _ = pg.analyse("<b>x</b>")
+    assert "<b>x</b>" not in note
     assert "<b>x</b>" not in page.replace("<b>How to read this:</b>", "")
 
 
@@ -126,3 +145,38 @@ def test_space_build_does_not_replace_a_foreign_folder(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):
         space.build(out, "suffix", log=lambda *_: None)
     assert (out / "notes.txt").exists()
+
+
+def test_morphemes_split_punctuation_off_first():
+    seg = SuffixSegmenter()
+    assert morphemes(seg, "வீடுகளில்.") == ["வீடு", "கள", "ில்", "."]
+    assert morphemes(seg, "2024-இல்") == ["2024", "-", "இல்"]
+
+
+def test_gloss_reads_the_suffix_list():
+    assert gloss("வீடு", True).startswith("stem")
+    assert gloss("கள", False).startswith("plural")  # கள், written before a vowel sign
+    assert "'in' or 'at'" in gloss("ில்", False)
+    assert gloss(".", False) == "punctuation"
+
+
+def test_verdicts():
+    morphs = ["வீடு", "கள", "ில்"]
+    assert verdict(["▁வீடு", "கள", "ில்"], morphs) == MATCH
+    assert verdict(["▁வீடுகளில்"], morphs) == WHOLE
+    assert verdict(["▁வீடு", "களில்"], morphs) == SOME
+    assert verdict(["▁வீ", "டு", "கள", "ில்"], morphs) == MATCH_PLUS
+    assert verdict(["▁வீ", "டுகளில்"], morphs) == OTHER
+    assert verdict(["▁மரம்"], ["மரம்"]) == WHOLE_OK
+
+
+def test_explain_names_the_cheapest_and_the_closest():
+    words = ["வீடுகளில்"]
+    morphs = {"வீடுகளில்": ["வீடு", "கள", "ில்"]}
+    ours = {"Whole": {"வீடுகளில்": ["▁வீடுகளில்"]}, "Morph": {"வீடுகளில்": ["▁வீடு", "கள", "ில்"]}}
+    note = explain(words, ours, {"GPT": 12}, morphs, "suffix")
+    assert "<b>Whole</b> needs the fewest tokens: <b>1</b>" in note
+    assert "Morph</b>: cuts at 2 of 2 morpheme boundaries." in note
+    assert "Morph follows the morphemes most closely, but needs 2 more tokens" in note
+    assert "12.0×" in note and "Word by word" in note and "plural" in note
+    assert explain(words, {}, {}, morphs, "suffix") == ""
